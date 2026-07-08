@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Party Pack — Controller</title>
+<style>
+:root{--ink:#0e0a1f;--panel:#1b1533;--panel2:#241b45;--text:#f4f0ff;--dim:#a79ec9;
+--quip:#ff4d7d;--quip2:#ffb84d;--doom:#e63946;--win:#7cf5a0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--ink);background-image:radial-gradient(circle at 20% 0%,#241b45 0%,transparent 55%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+#app{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+h1{font-size:38px;line-height:.95;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em;margin:4px 0 14px}
+.sub{color:var(--dim);font-size:15px;line-height:1.5;margin-bottom:14px}
+.prompt-card{background:var(--panel2);border:2px solid #463385;border-radius:18px;padding:18px;margin:12px 0;font-size:19px;font-weight:800;line-height:1.3}
+.btn{display:block;width:100%;border:none;border-radius:16px;cursor:pointer;padding:16px 18px;font-size:17px;font-weight:800;color:#140b22;background:linear-gradient(120deg,var(--quip),var(--quip2));box-shadow:0 4px 0 rgba(0,0,0,.35);margin-top:12px;font-family:inherit;text-transform:uppercase;letter-spacing:.03em}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn:disabled{opacity:.4}
+.opt{display:block;width:100%;text-align:left;border:2px solid #463385;border-radius:14px;background:var(--panel2);color:var(--text);padding:15px 16px;font-size:16px;font-weight:700;margin-top:10px;cursor:pointer;font-family:inherit;line-height:1.35}
+.opt:active{border-color:#8f7bff;background:#2e2260}
+.opt.picked{border-color:var(--quip);background:#3a1830}
+.opt .k{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.15em;color:var(--dim);margin-right:8px}
+input,textarea{width:100%;border:2px solid #463385;border-radius:14px;background:#120d26;color:var(--text);padding:14px;font-size:16px;font-family:inherit;margin-top:10px;outline:none}
+input:focus,textarea:focus{border-color:#8f7bff}
+textarea{min-height:80px;resize:vertical}
+.waitbox{min-height:70vh;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:22px;padding:28px 18px;background:repeating-linear-gradient(-45deg,#181031 0 26px,#1f1540 26px 52px);border:2px solid #3b2d6e}
+.waitbox .big{font-size:26px;font-weight:900;font-style:italic;line-height:1.2;margin-bottom:10px}
+.waitbox .sub{margin:0}
+.timer{font-size:44px;font-weight:900;font-style:italic;text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
+.timer.hot{color:var(--doom)}
+.err{border:2px solid var(--doom);background:#3a1420;color:#ffb3bd;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;margin-top:12px}
+.conn{position:fixed;top:10px;right:12px;font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--dim)}
+.conn.bad{color:var(--doom)}
+</style>
+</head>
+<body>
+<div class="conn" id="conn"></div>
+<div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const app=document.getElementById('app');
+const socket=io();
+let JOINED=false, tHandle=null;
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function act(data){socket.emit('player:action',data);}
+function on(id,fn){const el=document.getElementById(id);if(el)el.onclick=fn;}
+function clearTimer(){if(tHandle){clearInterval(tHandle);tHandle=null;}}
+
+function joinForm(err){
+  clearTimer();
+  const saved=JSON.parse(localStorage.getItem('pp_player')||'{}');
+  app.innerHTML=`
+    <div class="eyebrow">Party Pack · Controller</div>
+    <h1>Join the<br>Room</h1>
+    <p class="sub">Grab the 4-letter code from the big screen.</p>
+    <input id="code" maxlength="4" placeholder="ROOM CODE" value="${esc(saved.code||'')}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-weight:900;letter-spacing:.2em;font-size:22px;text-align:center">
+    <input id="name" maxlength="14" placeholder="Your name" value="${esc(saved.name||'')}" autocomplete="off">
+    ${err?`<div class="err">${esc(err)}</div>`:''}
+    <button class="btn" id="join">Join</button>`;
+  on('join',doJoin);
+  document.getElementById('name').addEventListener('keydown',e=>{if(e.key==='Enter')doJoin();});
+}
+function doJoin(){
+  const code=document.getElementById('code').value.trim().toUpperCase();
+  const name=document.getElementById('name').value.trim();
+  socket.emit('player:join',{code,name},res=>{
+    if(res&&res.ok){JOINED=true;localStorage.setItem('pp_player',JSON.stringify({code,name:res.name}));}
+    else joinForm(res?res.err:'Could not reach the server.');
+  });
+}
+socket.on('connect',()=>{
+  document.getElementById('conn').textContent='';
+  const saved=JSON.parse(localStorage.getItem('pp_player')||'{}');
+  if(saved.code&&saved.name){
+    socket.emit('player:join',{code:saved.code,name:saved.name},res=>{
+      if(res&&res.ok)JOINED=true; else joinForm();
+    });
+  } else joinForm();
+});
+socket.on('disconnect',()=>{const c=document.getElementById('conn');c.textContent='RECONNECTING…';c.classList.add('bad');});
+socket.io.on('reconnect',()=>{const c=document.getElementById('conn');c.textContent='';c.classList.remove('bad');});
+
+socket.on('view',v=>{
+  if(!v)return;
+  clearTimer();
+  window.scrollTo(0,0);
+  if(v.screen==='wait'){
+    app.innerHTML=`<div class="waitbox"><div class="big">${esc(v.msg)}</div>${v.sub?`<p class="sub">${esc(v.sub)}</p>`:''}</div>`;
+  }
+  else if(v.screen==='text2'){
+    app.innerHTML=`
+      <div class="eyebrow">${esc(v.title||'Your turn')}</div>
+      ${v.items.map((p,i)=>`<div class="prompt-card">${esc(p)}</div><textarea id="a${i}" maxlength="${v.max||90}" placeholder="${esc(v.placeholder||'')}"></textarea>`).join('')}
+      ${v.warn?`<div class="err">${esc(v.warn)}</div>`:''}
+      <button class="btn" id="done">Lock it in</button>`;
+    on('done',()=>{
+      const answers=v.items.map((_,i)=>document.getElementById('a'+i).value);
+      document.getElementById('done').disabled=true;
+      act({type:'text2',answers});
+    });
+  }
+  else if(v.screen==='choice'){
+    app.innerHTML=`
+      <div class="eyebrow">${esc(v.title||'Pick one')}</div>
+      ${v.timer?`<div class="timer" id="tm">${v.timer}</div>`:''}
+      ${v.prompt?`<div class="prompt-card">${esc(v.prompt)}</div>`:''}
+      ${v.options.map(o=>`<button class="opt" data-id="${esc(String(o.id))}">${o.k?`<span class="k">${esc(o.k)}</span>`:''}${esc(o.label)}</button>`).join('')}`;
+    document.querySelectorAll('.opt').forEach(b=>{
+      b.onclick=()=>{clearTimer();document.querySelectorAll('.opt').forEach(x=>x.onclick=null);b.classList.add('picked');act({type:'choice',id:b.dataset.id});};
+    });
+    if(v.timer){
+      let t=v.timer;
+      tHandle=setInterval(()=>{t--;const el=document.getElementById('tm');if(el){el.textContent=Math.max(t,0);if(t<=3)el.classList.add('hot');}if(t<=0)clearTimer();},1000);
+    }
+  }
+  else if(v.screen==='pick2'){
+    const picks=new Set();
+    const need=Math.min(2,v.options.length);
+    function draw(){
+      app.innerHTML=`
+        <div class="eyebrow">Pick your ${need===2?'TWO favorites':'favorite'}</div>
+        <div class="prompt-card">${esc(v.prompt)}</div>
+        ${v.options.map(o=>`<button class="opt ${picks.has(o.id)?'picked':''}" data-id="${o.id}">${esc(o.label)}</button>`).join('')}
+        <button class="btn" id="done" ${picks.size===need?'':'disabled'}>Confirm votes (${picks.size}/${need})</button>`;
+      document.querySelectorAll('.opt').forEach(b=>{
+        b.onclick=()=>{const id=Number(b.dataset.id);if(picks.has(id))picks.delete(id);else if(picks.size<need)picks.add(id);draw();};
+      });
+      on('done',()=>{if(picks.size===need){document.getElementById('done').disabled=true;act({type:'pick2',ids:[...picks]});}});
+    }
+    draw();
+  }
+});
+</script>
+</body>
+</html>

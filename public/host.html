@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Pack — Host Screen</title>
+<style>
+:root{--ink:#0e0a1f;--panel:#1b1533;--panel2:#241b45;--text:#f4f0ff;--dim:#a79ec9;
+--quip:#ff4d7d;--quip2:#ffb84d;--doom:#e63946;--fib:#3dd6f5;--fib2:#ffd23d;--herd:#9b7bff;--herd2:#5ee6b8;--win:#7cf5a0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);background-image:radial-gradient(circle at 20% 0%,#241b45 0%,transparent 55%),radial-gradient(circle at 90% 100%,#1c1240 0%,transparent 50%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+#app{max-width:900px;margin:0 auto;padding:36px 24px 60px}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+h1{font-size:56px;line-height:.95;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em;margin:6px 0 18px}
+.code{font-size:96px;font-weight:900;font-style:italic;letter-spacing:.08em;background:linear-gradient(120deg,#fff,#b9a6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);font-size:18px;line-height:1.55;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid #35295f;border-radius:18px;padding:22px;margin-bottom:16px}
+.prompt-card{background:var(--panel2);border:2px solid #463385;border-radius:18px;padding:24px;margin:16px 0;font-size:28px;font-weight:800;line-height:1.3}
+.btn{display:inline-block;border:none;border-radius:16px;cursor:pointer;padding:16px 28px;font-size:18px;font-weight:800;color:#140b22;background:linear-gradient(120deg,#e9e2ff,#cfc2ff);box-shadow:0 4px 0 rgba(0,0,0,.35);margin-top:12px;font-family:inherit;text-transform:uppercase;letter-spacing:.03em}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn.ghosted{background:#3a3060;color:#8d83b5;box-shadow:none;margin-left:10px}
+.btn.quip{background:linear-gradient(120deg,var(--quip),var(--quip2))}
+.btn.doom{background:linear-gradient(120deg,var(--doom),#ff8c66)}
+.btn.fib{background:linear-gradient(120deg,var(--fib),var(--fib2))}
+.btn.herd{background:linear-gradient(120deg,var(--herd),var(--herd2))}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.chip{background:var(--panel2);border:2px solid #463385;border-radius:999px;padding:10px 18px;font-weight:800;font-size:17px}
+.chip.off{opacity:.4}
+.chip.wait{border-color:var(--quip)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
+.tile{border:none;border-radius:20px;padding:22px;cursor:pointer;font-family:inherit;color:#140b22;text-align:left}
+.tile h3{font-size:26px;font-weight:900;font-style:italic;text-transform:uppercase}
+.tile p{font-size:14px;font-weight:600;margin-top:6px;line-height:1.4;opacity:.85}
+.tile:disabled{opacity:.4;cursor:default}
+.t-quip{background:linear-gradient(130deg,var(--quip),var(--quip2))}
+.t-doom{background:linear-gradient(130deg,var(--doom),#8e2a3a);color:#ffe9ec}
+.t-fib{background:linear-gradient(130deg,var(--fib),var(--fib2))}
+.t-herd{background:linear-gradient(130deg,var(--herd),var(--herd2))}
+.reveal-row{padding:16px 18px;border-radius:14px;background:var(--panel2);margin-top:12px;line-height:1.4}
+.reveal-row .who{font-size:14px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.reveal-row .ans{font-size:24px;font-weight:800;margin:3px 0}
+.reveal-row .meta{font-size:16px;color:var(--dim)}
+.reveal-row.winner{border:2px solid var(--win)}
+.score-row{display:flex;justify-content:space-between;padding:13px 16px;border-radius:12px;background:var(--panel2);margin-top:8px;font-weight:800;font-size:18px}
+.score-row.leader{border:2px solid var(--win)}
+.faceoff{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.fo{background:var(--panel2);border:2px solid #463385;border-radius:16px;padding:22px;font-size:24px;font-weight:800;line-height:1.35}
+.fo .k{display:block;font-size:13px;font-weight:900;letter-spacing:.15em;color:var(--dim);margin-bottom:8px}
+.votes{font-size:22px;font-weight:900;color:var(--dim);margin-top:16px;font-style:italic}
+.skull{font-size:110px;text-align:center;margin:24px 0}
+.centered{text-align:center}
+.split-bar{display:flex;height:44px;border-radius:12px;overflow:hidden;margin-top:16px;font-size:17px;font-weight:900}
+.split-bar>div{display:flex;align-items:center;justify-content:center;min-width:44px;color:#140b22}
+.split-a{background:var(--herd)}.split-b{background:var(--herd2)}
+.joinline{font-size:20px;color:var(--dim);margin-top:6px}
+.joinline b{color:var(--text)}
+.err{border:2px solid var(--doom);background:#3a1420;color:#ffb3bd;border-radius:14px;padding:14px 16px;font-weight:700;margin-top:12px}
+li{margin:6px 0 6px 20px;font-size:19px;color:var(--dim);line-height:1.45}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const app=document.getElementById('app');
+const socket=io();
+let CODE=null;
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function act(type,extra){socket.emit('host:action',Object.assign({type},extra||{}));}
+function on(id,fn){const el=document.getElementById(id);if(el)el.onclick=fn;}
+
+function boot(){
+  const saved=localStorage.getItem('pp_host_code');
+  if(saved){
+    socket.emit('host:reclaim',{code:saved},res=>{
+      if(res&&res.ok){CODE=res.code;return;}
+      createRoom();
+    });
+  } else createRoom();
+}
+function createRoom(){
+  socket.emit('host:create',{},res=>{
+    if(res&&res.ok){CODE=res.code;localStorage.setItem('pp_host_code',res.code);}
+  });
+}
+socket.on('connect',boot);
+socket.on('view',render);
+
+const GAME_ACCENT={quip:'var(--quip)',doom:'var(--doom)',fib:'var(--fib)',herd:'var(--herd)'};
+function btnClass(game){return game||'';}
+
+function render(v){
+  if(!v)return;
+  window.scrollTo(0,0);
+  if(v.screen==='lobby'){
+    const can=v.players.length>=3;
+    app.innerHTML=`
+      <div class="eyebrow">Join at</div>
+      <div class="joinline"><b>${esc(location.host)}</b> → tap <b>Join a game</b> → enter code</div>
+      <div class="code">${esc(v.code)}</div>
+      <div class="card">
+        <div class="eyebrow">Players (${v.players.length}/8) — need at least 3</div>
+        <div class="chips">${v.players.length?v.players.map(p=>`<div class="chip ${p.on?'':'off'}">${esc(p.name)}${p.on?'':' (offline)'}</div>`).join(''):'<div class="sub" style="margin:0">Waiting for phones to join…</div>'}</div>
+      </div>
+      <div class="tiles">
+        <button class="tile t-quip" id="g-quip" ${can?'':'disabled'}><h3>Quip Clash</h3><p>Funny answers face off. The room votes. No mercy.</p></button>
+        <button class="tile t-doom" id="g-doom" ${can?'':'disabled'}><h3>Trivia Doom Manor</h3><p>Wrong answers go to the Killing Floor. Survive. Escape.</p></button>
+        <button class="tile t-fib" id="g-fib" ${can?'':'disabled'}><h3>Fib Finder</h3><p>Lie about weird true facts. Fool your friends.</p></button>
+        <button class="tile t-herd" id="g-herd" ${can?'':'disabled'}><h3>Herd Instinct</h3><p>Pick what the group will pick. Match the majority.</p></button>
+      </div>`;
+    ['quip','doom','fib','herd'].forEach(g=>on('g-'+g,()=>act('start',{game:g})));
+  }
+  else if(v.screen==='info'){
+    app.innerHTML=`
+      <div class="eyebrow">${esc(v.game)}</div>
+      <h1 style="color:${GAME_ACCENT[v.game]}">${esc(v.title)}</h1>
+      <div class="card">${v.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</div>
+      <button class="btn ${btnClass(v.game)}" id="adv">${esc(v.btn)}</button>`;
+    on('adv',()=>act('advance'));
+  }
+  else if(v.screen==='collect'){
+    app.innerHTML=`
+      <div class="eyebrow">${esc(v.title)}</div>
+      ${v.prompt?`<div class="prompt-card">${esc(v.prompt)}</div>`:''}
+      <div class="card">
+        <div class="chips">
+          ${v.done.map(n=>`<div class="chip">✅ ${esc(n)}</div>`).join('')}
+          ${v.waiting.map(n=>`<div class="chip wait">⏳ ${esc(n)}</div>`).join('')}
+        </div>
+      </div>
+      ${v.waiting.length?`<button class="btn ghosted" id="force" style="margin-left:0">Skip stragglers →</button>`:''}`;
+    on('force',()=>act('force'));
+  }
+  else if(v.screen==='faceoff'){
+    app.innerHTML=`
+      <div class="eyebrow">Quip Clash · ${v.n==='FINAL'?'THE FINAL CLASH':'Matchup '+v.n+' of '+v.total}</div>
+      <div class="prompt-card">${esc(v.prompt)}</div>
+      ${v.list
+        ?v.list.map(a=>`<div class="reveal-row"><div class="ans">${esc(a)}</div></div>`).join('')
+        :`<div class="faceoff"><div class="fo"><span class="k">A</span>${esc(v.a)}</div><div class="fo"><span class="k">B</span>${esc(v.b)}</div></div>`}
+      <div class="votes">${v.votesIn} / ${v.votesTotal} votes in — vote on your phones</div>
+      <button class="btn ghosted" id="force" style="margin-left:0">Skip stragglers →</button>`;
+    on('force',()=>act('force'));
+  }
+  else if(v.screen==='suspense'){
+    app.innerHTML=`
+      <div class="eyebrow">Trivia Doom Manor</div>
+      <div class="skull">${v.emoji}</div>
+      <h1 class="centered" style="color:var(--doom)">${esc(v.title)}</h1>
+      <p class="sub centered">${esc(v.sub)}</p>
+      <div class="centered"><button class="btn ghosted" id="force" style="margin-left:0">They froze — skip →</button></div>`;
+    on('force',()=>act('force'));
+  }
+  else if(v.screen==='reveal'){
+    app.innerHTML=`
+      <div class="eyebrow">${esc(v.game)}</div>
+      <h1 style="color:${GAME_ACCENT[v.game]};font-size:40px">${esc(v.title)}</h1>
+      ${v.prompt?`<div class="prompt-card">${esc(v.prompt)}</div>`:''}
+      ${v.split?`<div class="split-bar">${v.split.a?`<div class="split-a" style="flex:${v.split.a}">A · ${v.split.a}</div>`:''}${v.split.b?`<div class="split-b" style="flex:${v.split.b}">B · ${v.split.b}</div>`:''}</div>`:''}
+      ${(v.rows||[]).map(r=>`<div class="reveal-row ${r.win?'winner':''}">${r.tag?`<div class="who">${esc(r.tag)}</div>`:''}${r.big?`<div class="ans">${esc(r.big)}</div>`:''}${r.meta?`<div class="meta">${esc(r.meta)}</div>`:''}</div>`).join('')}
+      ${v.scores?`<div style="margin-top:18px">${v.scores.map(s=>`<div class="score-row ${s.lead?'leader':''}"><span>${esc(s.name)}</span><span>${s.pts.toLocaleString()} pts</span></div>`).join('')}</div>`:''}
+      ${v.btn?`<button class="btn ${btnClass(v.game)}" id="adv">${esc(v.btn)}</button>`:''}`;
+    on('adv',()=>act('advance'));
+  }
+  else if(v.screen==='final'){
+    app.innerHTML=`
+      <div class="eyebrow">${esc(v.game)} · final results</div>
+      <h1 style="color:${GAME_ACCENT[v.game]}">🏆 ${esc(v.title)}</h1>
+      ${v.sub?`<p class="sub">${esc(v.sub)}</p>`:''}
+      ${(v.rows||[]).map(r=>`<div class="reveal-row"><div class="who">${esc(r.tag)}</div><div class="ans">${esc(r.big)}</div><div class="meta">${esc(r.meta)}</div></div>`).join('')}
+      <div style="margin-top:18px">${v.scores.map(s=>`<div class="score-row ${s.lead?'leader':''}"><span>${esc(s.name)}</span><span>${s.pts.toLocaleString()} pts</span></div>`).join('')}</div>
+      <button class="btn ${btnClass(v.game)}" id="again">Play again</button>
+      <button class="btn ghosted" id="lob">Back to games</button>`;
+    on('again',()=>act('start',{game:v.game}));
+    on('lob',()=>act('toLobby'));
+  }
+}
+</script>
+</body>
+</html>
